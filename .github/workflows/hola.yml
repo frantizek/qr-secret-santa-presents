@@ -1,8 +1,0 @@
-name: Hola
-on:
-  workflow_dispatch:
-jobs:
-  hola:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo hola

@@ -144,13 +144,14 @@ def construir(destino, personas, url_base):
     (destino / "index.html").write_text(INDEX, encoding="utf-8")
     (destino / "p" / "index.html").write_text(PAGINA, encoding="utf-8")
 
-    # No borrar nombres si ya fueron revelados (por ejemplo, al republicar
-    # después del 24 de diciembre).
+    # No borrar nombres si ya fueron revelados por el workflow (por ejemplo,
+    # al republicar después del 24 de diciembre).
     nombres = destino / "datos" / "nombres.json"
     ya_revelado = False
     if nombres.exists():
         try:
-            ya_revelado = bool(json.loads(nombres.read_text(encoding="utf-8")).get("nombres"))
+            contenido = json.loads(nombres.read_text(encoding="utf-8"))
+            ya_revelado = bool(contenido.get("reveladoEn") and contenido.get("nombres"))
         except (json.JSONDecodeError, AttributeError):
             ya_revelado = False
     if not ya_revelado:

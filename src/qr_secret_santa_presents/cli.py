@@ -164,8 +164,10 @@ def cmd_publicar(args):
             "QRs navideños que revelan el nombre del regalo el 24 de diciembre",
         )
 
-    # Secreto con los nombres (solo código y nombre)
-    secreto = (SALIDA / "_personas.json").read_text(encoding="utf-8")
+    # Secreto con los nombres (solo código y nombre).
+    # Se escapa a ASCII: evita problemas de codificación al enviarlo por stdin.
+    personas_json = json.loads((SALIDA / "_personas.json").read_text(encoding="utf-8"))
+    secreto = json.dumps(personas_json, ensure_ascii=True)
     _gh("secret", "set", NOMBRE_SECRETO, "--repo", nombre_completo, entrada=secreto)
 
     # GitHub Pages desde /docs
