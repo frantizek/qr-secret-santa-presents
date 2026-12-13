@@ -170,8 +170,10 @@ def cmd_publicar(args):
     secreto = json.dumps(personas_json, ensure_ascii=True)
     _gh("secret", "set", NOMBRE_SECRETO, "--repo", nombre_completo, entrada=secreto)
 
-    # GitHub Pages desde /docs
-    cuerpo_pages = json.dumps({"source": {"branch": "main", "path": "/docs"}})
+    # GitHub Pages: publicar con GitHub Actions desde /docs
+    cuerpo_pages = json.dumps(
+        {"build_type": "workflow", "source": {"branch": "main", "path": "/docs"}}
+    )
     activado = _gh(
         "api",
         "-X",
