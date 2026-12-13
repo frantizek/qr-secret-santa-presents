@@ -1,0 +1,26 @@
+[
+  {
+    "nombre": "Abuela",
+    "formas": ["arbol"]
+  },
+  {
+    "nombre": "Tío Beto",
+    "formas": ["galleta"]
+  },
+  {
+    "nombre": "Prima Ana",
+    "formas": ["corazon", "vela"]
+  },
+  {
+    "nombre": "Vecino Luis",
+    "formas": ["reno"]
+  },
+  {
+    "nombre": "Comadre Mary",
+    "formas": ["muneco", "gorro"]
+  },
+  {
+    "nombre": "Ahijado Diego",
+    "formas": ["regalo", "acebo"]
+  }
+]

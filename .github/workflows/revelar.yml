@@ -1,0 +1,52 @@
+name: Revelar regalos
+
+on:
+  schedule:
+    # 24 de diciembre, 06:00 UTC = 00:00 en Guadalajara (UTC-6, sin horario de verano)
+    - cron: "0 6 24 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  revelar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Escribir nombres en el sitio
+        env:
+          PERSONAS: ${{ secrets.PERSONAS }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+
+          personas = json.loads(os.environ["PERSONAS"])
+          datos = {
+              "reveladoEn": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "nombres": {p["codigo"]: p["nombre"] for p in personas},
+          }
+          destino = pathlib.Path("docs/datos/nombres.json")
+          destino.parent.mkdir(parents=True, exist_ok=True)
+          destino.write_text(
+              json.dumps(datos, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(f"{len(datos['nombres'])} nombres revelados")
+          PY
+
+      - name: Commit y push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/datos/nombres.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios"
+          else
+            git commit -m "Revelar nombres de Navidad"
+            git push
+          fi

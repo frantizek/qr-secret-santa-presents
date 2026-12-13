@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tu regalo</title>
+<style>
+  :root { --verde:#14532D; --rojo:#A31621; --crema:#FFF6E7; --dorado:#D8A21E; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    font-family: Georgia, "Times New Roman", serif;
+    background: radial-gradient(circle at 20% 10%, #1B4432, #08140E 65%);
+  }
+  main {
+    background: var(--crema); border: 10px solid var(--rojo); border-radius: 28px;
+    padding: 44px 32px; max-width: 520px; width: 100%; text-align: center;
+    box-shadow: 0 30px 60px rgba(0,0,0,.45);
+  }
+  .icono { font-size: 64px; line-height: 1; }
+  .etiqueta {
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+    letter-spacing: .22em; text-transform: uppercase; color: var(--rojo); margin: 20px 0 6px;
+  }
+  #nombre {
+    display: none; font-size: clamp(38px, 11vw, 66px); color: var(--verde);
+    margin: 4px 0 10px; line-height: 1.1;
+  }
+  body.revelado #nombre { display: block; }
+  .detalle { color: #3F3A34; line-height: 1.55; margin: 8px 0; }
+  .linea { height: 3px; width: 64px; background: var(--dorado); margin: 22px auto; border-radius: 2px; }
+  .codigo {
+    font-family: ui-monospace, Consolas, monospace; font-size: 17px;
+    letter-spacing: .35em; color: #8A8378; margin-top: 26px; text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+  <main>
+    <div class="icono">🎁</div>
+    <p class="etiqueta" id="estado">Cargando…</p>
+    <h1 id="nombre"></h1>
+    <p class="detalle" id="detalle"></p>
+    <div class="linea"></div>
+    <p class="codigo" id="codigo"></p>
+  </main>
+<script>
+  const codigo = (new URLSearchParams(location.search).get("c") || "").trim().toUpperCase();
+  const estado = document.getElementById("estado");
+  const detalle = document.getElementById("detalle");
+  const etiquetaCodigo = document.getElementById("codigo");
+
+  function esperar() {
+    estado.textContent = "Todavía no es Navidad";
+    detalle.textContent = "Vuelve el 24 de diciembre para descubrir el nombre.";
+  }
+
+  if (codigo) {
+    etiquetaCodigo.textContent = "Regalo " + codigo;
+    fetch("../datos/nombres.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : { nombres: {} }; })
+      .then(function (datos) {
+        const nombre = datos && datos.nombres ? datos.nombres[codigo] : null;
+        if (nombre) {
+          document.body.classList.add("revelado");
+          estado.textContent = "Este regalo es para";
+          document.getElementById("nombre").textContent = nombre;
+          detalle.textContent = "¡Feliz Navidad!";
+        } else {
+          esperar();
+        }
+      })
+      .catch(esperar);
+  } else {
+    estado.textContent = "Falta el código";
+    detalle.textContent = "Escanea el QR que viene pegado en tu regalo.";
+  }
+</script>
+</body>
+</html>
