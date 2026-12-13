@@ -1,0 +1,11 @@
+name: Prueba F
+on:
+  workflow_dispatch:
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    steps:
+      - name: env secreto
+        env:
+          PERSONAS: ${{ secrets.PERSONAS }}
+        run: echo hola
