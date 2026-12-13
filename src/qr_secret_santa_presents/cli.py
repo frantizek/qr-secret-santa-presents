@@ -26,13 +26,16 @@ NOMBRE_SECRETO = "PERSONAS"
 
 
 def _ejecutar(comando, check=True, entrada=None):
-    return subprocess.run(
+    resultado = subprocess.run(
         comando,
-        check=check,
         text=True,
         capture_output=True,
         input=entrada,
     )
+    if check and resultado.returncode != 0:
+        detalle = (resultado.stderr or resultado.stdout or "").strip()
+        raise SystemExit(f"Falló: {' '.join(comando)}\n{detalle}")
+    return resultado
 
 
 def _git(*args, check=True):
@@ -139,14 +142,14 @@ def cmd_publicar(args):
     # Repositorio local listo para publicar
     if not (RAIZ / ".git").exists():
         _git("init", "-b", "main")
-    if _git("remote", "get-url", "origin", check=False).returncode != 0:
-        _git("remote", "add", "origin", f"https://github.com/{nombre_completo}.git")
 
     _git("add", "-A")
     _git("commit", "-m", "Regalos de Navidad", check=False)  # sin cambios = ok
 
     existe = _gh("repo", "view", nombre_completo, check=False).returncode == 0
     if existe:
+        if _git("remote", "get-url", "origin", check=False).returncode != 0:
+            _git("remote", "add", "origin", f"https://github.com/{nombre_completo}.git")
         _git("push", "-u", "origin", "HEAD:main")
     else:
         _gh(
@@ -156,8 +159,6 @@ def cmd_publicar(args):
             "--public",
             "--source",
             ".",
-            "--remote",
-            "origin",
             "--push",
             "--description",
             "QRs navideños que revelan el nombre del regalo el 24 de diciembre",
