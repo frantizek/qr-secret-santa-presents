@@ -2,6 +2,8 @@
 
     uv run qr-navidad demo
     uv run qr-navidad generar [--base-url URL]
+    uv run qr-navidad servir [--puerto 8000]
+    uv run qr-navidad simular [--ocultar]
     uv run qr-navidad publicar [--repo NOMBRE]
 """
 
@@ -111,6 +113,73 @@ def cmd_demo(_args):
     print(f"Galería con formas y mezclas: {SALIDA / 'galeria_formas.png'}")
 
 
+def _personas_con_codigos():
+    personas = datos.asignar_codigos(datos.cargar())
+    datos.guardar(personas)
+    return personas
+
+
+def cmd_servir(args):
+    """Sirve docs/ por HTTP para probar el sitio (y escanear desde el teléfono)."""
+    import http.server
+    import socket
+
+    if not (DOCS / "index.html").exists():
+        raise SystemExit("Primero ejecuta: uv run qr-navidad generar")
+
+    personas = _personas_con_codigos()
+    ip = "127.0.0.1"
+    sondeo = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sondeo.connect(("8.8.8.8", 80))
+        ip = sondeo.getsockname()[0]
+    except OSError:
+        pass
+    finally:
+        sondeo.close()
+
+    class Manejador(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(DOCS), **kwargs)
+
+        def log_message(self, formato, *args):
+            print(f"  {self.address_string()} {formato % args}")
+
+    print(f"Sirviendo {DOCS}")
+    print(f"  computadora: http://localhost:{args.puerto}/")
+    print(f"  teléfono:    http://{ip}:{args.puerto}/  (misma red Wi-Fi)")
+    for persona in personas:
+        print(f"  {persona['codigo']}: http://{ip}:{args.puerto}/p/?c={persona['codigo']}")
+    print("Ctrl+C para detener.")
+    try:
+        http.server.ThreadingHTTPServer(("0.0.0.0", args.puerto), Manejador).serve_forever()
+    except KeyboardInterrupt:
+        print("\nDetenido.")
+
+
+def cmd_simular(args):
+    """Revela los nombres solo en docs/ local, sin tocar GitHub."""
+    if not (DOCS / "p" / "index.html").exists():
+        raise SystemExit("Primero ejecuta: uv run qr-navidad generar")
+
+    personas = _personas_con_codigos()
+    if args.ocultar:
+        contenido = {"nombres": {}}
+        print("Nombres ocultos otra vez (solo en local).")
+    else:
+        contenido = {"nombres": {p["codigo"]: p["nombre"] for p in personas}}
+        print("Nombres revelados solo en local (no se suben a GitHub).")
+
+    (DOCS / "datos" / "nombres.json").write_text(
+        json.dumps(contenido, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print("Con 'servir' activo, abre:")
+    for persona in personas:
+        print(f"  http://localhost:{args.puerto}/p/?c={persona['codigo']}")
+    if not args.ocultar:
+        print("Si ya estaba abierta la página, recárgala.")
+
+
 def cmd_generar(args):
     importar = _base_url(args.base_url)
     personas, _ = construir(importar)
@@ -213,6 +282,23 @@ def main():
     p_generar = comandos.add_parser("generar", help="Genera QRs, PDF y sitio")
     p_generar.add_argument("--base-url", help="URL pública del sitio")
     p_generar.set_defaults(func=cmd_generar)
+
+    p_servir = comandos.add_parser(
+        "servir", help="Sirve docs/ para probar en el navegador o el teléfono"
+    )
+    p_servir.add_argument("--puerto", type=int, default=8000, help="Puerto (default: 8000)")
+    p_servir.set_defaults(func=cmd_servir)
+
+    p_simular = comandos.add_parser(
+        "simular", help="Revela u oculta los nombres solo en local"
+    )
+    p_simular.add_argument(
+        "--ocultar", action="store_true", help="Vuelve a dejar los nombres ocultos"
+    )
+    p_simular.add_argument(
+        "--puerto", type=int, default=8000, help="Puerto de 'servir' (default: 8000)"
+    )
+    p_simular.set_defaults(func=cmd_simular)
 
     p_publicar = comandos.add_parser("publicar", help="Publica en GitHub Pages")
     p_publicar.add_argument("--repo", help=f"Nombre del repo (default: {REPO_POR_DEFECTO})")
