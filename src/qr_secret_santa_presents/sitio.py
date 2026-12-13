@@ -110,7 +110,7 @@ PAGINA = """<!doctype html>
 
   if (codigo) {
     etiquetaCodigo.textContent = "Regalo " + codigo;
-    fetch("../datos/nombres.json", { cache: "no-store" })
+    fetch("../datos/nombres.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : { nombres: {} }; })
       .then(function (datos) {
         const nombre = datos && datos.nombres ? datos.nombres[codigo] : null;

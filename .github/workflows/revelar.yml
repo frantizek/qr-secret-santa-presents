@@ -8,6 +8,13 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+# Comparte grupo con paginas.yml para no desplegar dos veces a la vez.
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   revelar:
@@ -50,3 +57,20 @@ jobs:
             git commit -m "Revelar nombres de Navidad"
             git push
           fi
+
+      # El push hecho con GITHUB_TOKEN no dispara otros workflows; por eso
+      # este mismo workflow empaqueta y despliega el sitio ya revelado.
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  desplegar:
+    needs: revelar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
