@@ -1,0 +1,11 @@
+name: Prueba C
+on:
+  workflow_dispatch:
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - name: sin heredoc con secreto
+        env:
+          PERSONAS: ${{ secrets.PERSONAS }}
+        run: echo "${#PERSONAS}"

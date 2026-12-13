@@ -1,0 +1,12 @@
+name: Prueba D
+on:
+  workflow_dispatch:
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - name: heredoc sin secreto
+        run: |
+          python3 - <<'PY'
+          print("hola")
+          PY
