@@ -1,26 +1,19 @@
 [
   {
     "nombre": "Abuela",
-    "formas": ["arbol"]
+    "regalos": 1
   },
   {
     "nombre": "Tío Beto",
-    "formas": ["galleta"]
+    "regalos": 2,
+    "codigo": "K7P3M"
   },
   {
     "nombre": "Prima Ana",
-    "formas": ["corazon", "vela"]
+    "regalos": 1
   },
   {
     "nombre": "Vecino Luis",
-    "formas": ["reno"]
-  },
-  {
-    "nombre": "Comadre Mary",
-    "formas": ["muneco", "gorro"]
-  },
-  {
-    "nombre": "Ahijado Diego",
-    "formas": ["regalo", "acebo"]
+    "regalos": 0
   }
 ]
