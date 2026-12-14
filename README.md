@@ -142,18 +142,23 @@ de verano). Ese día:
 Antes de eso, cualquier QR muestra «Todavía no es Navidad». Después, cada QR
 muestra únicamente el nombre que le corresponde.
 
-### Probar la revelación real antes del 24
+### Probar la revelación sin publicar nombres
 
-En GitHub: **Actions → Revelar regalos → Run workflow**. Publica los nombres de
-verdad en el sitio; úsalo solo para probar y luego vuelve a dejarlo secreto:
+No ejecutes **Actions → Revelar regalos → Run workflow** antes del 24: el
+repositorio es público y los nombres quedarían en el historial de git, aunque
+después hagas otro commit para ocultarlos. Un commit de reversión no borra el
+historial.
+
+Para probar el comportamiento usa solo el modo local:
 
 ```powershell
-uv run qr-navidad simular --ocultar   # solo local
+uv run qr-navidad simular
+uv run qr-navidad simular --ocultar
 ```
 
-> Ojo: `simular --ocultar` cambia tu copia local; para deshacer una revelación
-> real haz commit y push de `docs/datos/nombres.json` vacío
-> (`{"nombres": {}}`) y espera al despliegue.
+La revelación real la hace el workflow programado el 24 de diciembre. Si alguna
+vez se publicaron nombres por error, trátalo como una filtración: no basta con
+volver a dejar `nombres.json` vacío.
 
 ## Formas
 

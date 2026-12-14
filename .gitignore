@@ -9,6 +9,18 @@ wheels/
 # Virtual environments
 .venv
 
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Tool caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
 # Datos privados (nombres reales)
 people.json
 output/
