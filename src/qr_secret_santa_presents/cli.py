@@ -1,6 +1,5 @@
 """Interfaz de línea de comandos.
 
-    uv run qr-navidad demo
     uv run qr-navidad generar [--base-url URL]
     uv run qr-navidad servir [--puerto 8000]
     uv run qr-navidad simular [--ocultar]
@@ -14,8 +13,7 @@ import subprocess
 from pathlib import Path
 
 from . import datos, imprimir, sitio
-from .formas import FORMAS
-from .qr_generator import QRNavideno, demo
+from .qr_generator import QRNavideno
 
 RAIZ = Path.cwd()
 SALIDA = RAIZ / "output"
@@ -81,42 +79,55 @@ def _base_url(argumento=None):
 
 
 def construir(url_base):
-    """Genera QR, PDF de etiquetas y sitio. Devuelve (personas, imágenes)."""
+    """Genera QR, PDF de etiquetas y sitio. Devuelve (personas, imágenes).
+
+    Solo se generan artefactos para personas con regalos > 0. Cada persona
+    recibe un solo código/QR; el PDF repite la etiqueta según la cantidad de
+    regalos.
+    """
     personas = datos.asignar_codigos(datos.cargar())
     datos.guardar(personas)
+    personas_activas = datos.activos(personas)
+    if not personas_activas:
+        raise SystemExit("No hay personas con regalos > 0 en people.json.")
 
     imagenes = {}
-    for persona in personas:
+    for persona in personas_activas:
         url = f"{url_base}/p/?c={persona['codigo']}"
-        imagen = QRNavideno(url).generar(persona["formas"])
+        imagen = QRNavideno(url).generar()
         destino = SALIDA / f"qr_{persona['codigo']}.png"
         destino.parent.mkdir(parents=True, exist_ok=True)
         imagen.save(destino)
         imagenes[persona["codigo"]] = imagen
 
-    imprimir.crear_pdf(personas, imagenes, SALIDA / "etiquetas.pdf")
-    sitio.construir(DOCS, personas, url_base)
+    etiquetas = []
+    for persona in personas_activas:
+        etiquetas.extend([persona] * persona.get("regalos", 1))
+    imprimir.crear_pdf(etiquetas, imagenes, SALIDA / "etiquetas.pdf")
+    sitio.construir(DOCS, personas_activas, url_base)
 
     # Archivo local con nombres: se sube como secreto y no se versiona.
+    SALIDA.mkdir(parents=True, exist_ok=True)
     (SALIDA / "_personas.json").write_text(
         json.dumps(datos.secreto(personas), ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    return personas, imagenes
+    return personas_activas, imagenes
 
 
 # ---------------------------------------------------------------- comandos ----
 
 
 def cmd_demo(_args):
-    demo(SALIDA)
-    print(f"Galería con formas y mezclas: {SALIDA / 'galeria_formas.png'}")
+    raise SystemExit(
+        "El comando 'demo' ya no está disponible: los QR se generan sin formas."
+    )
 
 
 def _personas_con_codigos():
     personas = datos.asignar_codigos(datos.cargar())
     datos.guardar(personas)
-    return personas
+    return datos.activos(personas)
 
 
 def cmd_servir(args):
@@ -183,11 +194,13 @@ def cmd_simular(args):
 def cmd_generar(args):
     importar = _base_url(args.base_url)
     personas, _ = construir(importar)
-    print(f"URL base: {importar}")
-    print(f"Personas: {len(personas)}")
-    print(f"QRs:      {SALIDA}")
-    print(f"Etiquetas:{SALIDA / 'etiquetas.pdf'}")
-    print(f"Sitio:    {DOCS}")
+    etiquetas = sum(p.get("regalos", 1) for p in personas)
+    print(f"URL base:  {importar}")
+    print(f"Personas:  {len(personas)}")
+    print(f"Etiquetas: {etiquetas} (misma persona = mismo QR)")
+    print(f"QRs:       {SALIDA}")
+    print(f"PDF:       {SALIDA / 'etiquetas.pdf'}")
+    print(f"Sitio:     {DOCS}")
     if "ejemplo.github.io" in importar:
         print(
             "\nAVISO: los QR apuntan a una URL de ejemplo.\n"
@@ -276,7 +289,7 @@ def main():
     analizador = argparse.ArgumentParser(prog="qr-navidad", description=__doc__)
     comandos = analizador.add_subparsers(dest="comando", required=True)
 
-    p_demo = comandos.add_parser("demo", help="Galería de formas y mezclas")
+    p_demo = comandos.add_parser("demo", help="(desactivado)")
     p_demo.set_defaults(func=cmd_demo)
 
     p_generar = comandos.add_parser("generar", help="Genera QRs, PDF y sitio")

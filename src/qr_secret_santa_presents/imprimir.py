@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from .qr_generator import COLOR_FORMA, COLOR_QR, fuente
+from .qr_generator import COLOR_QR, fuente
 
 A4_300DPI = (2480, 3508)
 
@@ -35,25 +35,17 @@ def _celda(persona, imagen_qr, caja):
     qr.thumbnail((820, 820), Image.LANCZOS)
     hoja.paste(qr, ((hoja.width - qr.width) // 2, 20))
 
-    # Código y forma
+    # Código (sin nombre)
     texto_codigo = persona["codigo"]
-    texto_forma = " + ".join(persona["formas"])
     dibujar.text(
-        (hoja.width / 2, 900),
+        (hoja.width / 2, 930),
         texto_codigo,
         font=fuente(92),
         fill=COLOR_QR,
         anchor="mm",
     )
     dibujar.text(
-        (hoja.width / 2, 985),
-        texto_forma,
-        font=fuente(40),
-        fill=COLOR_FORMA,
-        anchor="mm",
-    )
-    dibujar.text(
-        (hoja.width / 2, 1055),
+        (hoja.width / 2, 1035),
         "Escanea el 24 de diciembre",
         font=fuente(30),
         fill="#8A8378",
@@ -88,7 +80,7 @@ def crear_pdf(personas, imagenes, ruta, columnas=3, filas=4):
             (margen, 110),
             "Regalos de Navidad — etiquetas",
             font=fuente(64),
-            fill=COLOR_FORMA,
+            fill=COLOR_QR,
         )
         dibujar.text(
             (A4_300DPI[0] - margen, 118),

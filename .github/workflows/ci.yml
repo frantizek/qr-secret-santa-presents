@@ -36,5 +36,8 @@ jobs:
       - name: Compile sources
         run: uv run python -m compileall -q src
 
+      - name: Run tests
+        run: uv run python -m unittest discover -s tests -p "test_*.py" -v
+
       - name: Check CLI
         run: uv run qr-navidad --help

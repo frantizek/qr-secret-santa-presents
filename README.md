@@ -4,7 +4,8 @@ Cada regalo lleva un QR anónimo. El **24 de diciembre**, al escanearlo, muestra
 el nombre de la persona a quien va dirigido. Antes de esa fecha el nombre es
 secreto, incluso para quien escanee el QR.
 
-- Una persona (un regalo) = un código único = un QR.
+- Una persona = un código único = un QR.
+- Si una persona recibe varios regalos, se imprime el **mismo QR** varias veces.
 - El QR solo contiene una URL con el código, nunca el nombre.
 - El sitio publicado tampoco contiene nombres hasta el día de la revelación.
 
@@ -32,20 +33,24 @@ Edita `people.json` (es local y nunca se sube al repositorio):
 
 ```json
 [
-  { "nombre": "Ana", "formas": ["arbol"] },
-  { "nombre": "Beto", "formas": ["galleta", "caramelo"] },
-  { "nombre": "Carla" }
+  { "nombre": "Abuela", "regalos": 1 },
+  { "nombre": "Tío Beto", "regalos": 2, "codigo": "K7P3M" },
+  { "nombre": "Prima Ana", "regalos": 1 },
+  { "nombre": "Vecino Luis", "regalos": 0 }
 ]
 ```
 
-- `nombre`: lo que se verá el 24 de diciembre.
-- `formas`: una o varias formas navideñas para el dibujo del QR (opcional; si
-  falta se elige una al azar). Ver [Formas](#formas).
-- `codigo`: se agrega automáticamente (5 caracteres, sin 0/O ni 1/I). No lo
-  cambies después de imprimir los QR.
+- `nombre`: lo que se verá el 24 de diciembre. Debe ser único; si hay dos
+  personas con el mismo nombre, agrega un alias (por ejemplo, apellido o apodo).
+- `regalos`: cuántas etiquetas imprimir para esa persona. Usa el mismo
+  código/QR en todos sus regalos. Si es `0`, esa persona se ignora (no se genera
+  QR, etiqueta ni entrada en el secreto).
+- `codigo`: identificador interno estable. Se agrega automáticamente (5
+  caracteres, sin 0/O ni 1/I) si falta. **No lo cambies después de imprimir los
+  QR.**
 
-Hay una fila por regalo. Si dos regalos son para la misma persona, usa una sola
-fila y pega el mismo QR en ambos.
+Hay una fila por persona. El PDF repite la etiqueta según `regalos`, para
+recortar y pegar el mismo QR en cada regalo.
 
 ## 2. Probar en local (sin publicar)
 
@@ -124,7 +129,8 @@ Imprime `output/etiquetas.pdf`:
 
 - Tamaño A4, **escala 100 %** (no «ajustar a la página»).
 - 12 etiquetas por hoja (3×4) con líneas punteadas para recortar.
-- Cada etiqueta trae el QR, el código y la forma; **no trae nombres**.
+- Cada etiqueta trae el QR y el código; **no trae nombres**.
+- Si una persona tiene varios regalos, verás la misma etiqueta repetida.
 
 Recorta, pega un QR en cada regalo y guarda la relación código → persona en
 `people.json` (o en `output/_personas.json`). No publiques esa relación.
@@ -160,26 +166,15 @@ La revelación real la hace el workflow programado el 24 de diciembre. Si alguna
 vez se publicaron nombres por error, trátalo como una filtración: no basta con
 volver a dejar `nombres.json` vacío.
 
-## Formas
+## Código QR
 
-Disponibles: `arbol`, `estrella`, `campana`, `corazon`, `regalo`, `media`,
-`esfera`, `reno`, `gorro`, `vela`, `corona`, `acebo`, `angel`, `copo`,
-`caramelo`, `galleta`, `muneco`.
-
-Se pueden combinar en `people.json`: `"formas": ["arbol", "estrella"]`. Para
-ver una galería con todas y varias mezclas:
-
-```powershell
-uv run qr-navidad demo
-```
+El QR se genera en un solo color, con alto contraste y margen blanco (zona de
+silencio), para que sea fácil de escanear. La matriz del QR no se modifica.
 
 ## Cómo se mantiene escaneable
 
 - La matriz del QR no se modifica: los módulos oscuros siguen siendo oscuros.
-- Solo cambia el color: verde dentro de la silueta, rojo fuera.
-- Ambos tonos tienen luminosidad casi idéntica, así que los lectores los
-  interpretan como «negro».
-- Los módulos claros dentro de la silueta llevan un tinte crema suave.
+- Se usa un solo color oscuro con alto contraste sobre fondo blanco.
 - Siempre hay un margen blanco de 4 módulos (zona de silencio).
 
 ## Reimprimir o cambiar personas
@@ -192,6 +187,7 @@ uv run qr-navidad publicar
 
 - Los códigos ya asignados se conservan (los QR viejos siguen sirviendo).
 - Las personas nuevas reciben código y QR nuevos; imprime solo sus etiquetas.
+- Las personas con `regalos: 0` no generan QR ni etiquetas.
 - Si el sitio ya fue revelado, `nombres.json` no se borra al republicar.
 
 ## Si algo falla

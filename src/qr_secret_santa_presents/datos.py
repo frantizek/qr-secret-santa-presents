@@ -4,8 +4,6 @@ import json
 import secrets
 from pathlib import Path
 
-from .formas import FORMAS
-
 ALFABETO = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"  # sin 0/O, 1/I/L
 LARGO_CODIGO = 5
 
@@ -27,9 +25,35 @@ def cargar(ruta=RUTA_PERSONAS):
 
     if not isinstance(personas, list) or not personas:
         raise SystemExit(f"{ruta} debe ser una lista con al menos una persona.")
+    for indice, persona in enumerate(personas, start=1):
+        if not isinstance(persona, dict):
+            raise SystemExit(f"Cada entrada de {ruta} debe ser un objeto (fila {indice}).")
+        nombre = str(persona.get("nombre", "")).strip()
+        if not nombre:
+            raise SystemExit(f"Cada persona necesita un 'nombre' en {ruta} (fila {indice}).")
+        persona["nombre"] = nombre
+
+        regalos = persona.get("regalos", 1)
+        if isinstance(regalos, bool) or not isinstance(regalos, int):
+            raise SystemExit(
+                f"El valor 'regalos' de la fila {indice} debe ser un número entero (0 o más)."
+            )
+        if regalos < 0:
+            raise SystemExit(
+                f"El valor 'regalos' de la fila {indice} no puede ser negativo."
+            )
+        persona["regalos"] = regalos
+
+    vistos = set()
     for persona in personas:
-        if not str(persona.get("nombre", "")).strip():
-            raise SystemExit(f"Cada persona necesita un 'nombre' en {ruta}.")
+        clave = " ".join(persona["nombre"].casefold().split())
+        if clave in vistos:
+            raise SystemExit(
+                f"Hay nombres repetidos en {ruta}. "
+                "Usa un alias para distinguir a cada persona (por ejemplo, agrega "
+                "un apellido o apodo)."
+            )
+        vistos.add(clave)
     return personas
 
 
@@ -41,28 +65,24 @@ def _nuevo_codigo(usados):
 
 
 def asignar_codigos(personas):
-    """Asigna códigos y formas que falten. Devuelve la lista modificada."""
-    usados = {str(p["codigo"]).upper() for p in personas if p.get("codigo")}
-    for persona in personas:
+    """Asigna códigos que falten. Devuelve la lista modificada.
+
+    Las personas con regalos == 0 se conservan en la lista pero no reciben
+    código ni generan artefactos. Los códigos existentes se conservan.
+    """
+    usados = {
+        str(p["codigo"]).strip().upper()
+        for p in personas
+        if p.get("codigo")
+    }
+    for persona in activos(personas):
         if persona.get("codigo"):
             persona["codigo"] = str(persona["codigo"]).strip().upper()
         else:
             persona["codigo"] = _nuevo_codigo(usados)
+            usados.add(persona["codigo"])
 
-        formas = persona.get("formas")
-        if not formas:
-            formas = [secrets.choice(list(FORMAS))]
-        if isinstance(formas, str):
-            formas = [formas]
-        desconocidas = [f for f in formas if f not in FORMAS]
-        if desconocidas:
-            raise SystemExit(
-                f"Forma desconocida {desconocidas} para {persona['nombre']}. "
-                f"Opciones: {', '.join(FORMAS)}"
-            )
-        persona["formas"] = formas
-
-    codigos = [p["codigo"] for p in personas]
+    codigos = [str(p["codigo"]).strip().upper() for p in personas if p.get("codigo")]
     if len(codigos) != len(set(codigos)):
         raise SystemExit("Hay códigos repetidos en people.json.")
     return personas
@@ -75,6 +95,14 @@ def guardar(personas, ruta=RUTA_PERSONAS):
     )
 
 
+def activos(personas):
+    """Personas que sí tienen regalos (regalos > 0)."""
+    return [p for p in personas if p.get("regalos", 1) > 0]
+
+
 def secreto(personas):
     """Solo código y nombre: esto es lo único que se sube como secreto."""
-    return [{"codigo": p["codigo"], "nombre": p["nombre"]} for p in personas]
+    return [
+        {"codigo": p["codigo"], "nombre": p["nombre"]}
+        for p in activos(personas)
+    ]
