@@ -60,7 +60,7 @@ class QRNavideno:
         self,
         nombre_archivo=None,
         color_qr=COLOR_QR,
-        modulo_size=24,
+        modulo_size=6,
         borde=4,
     ):
         """

@@ -200,3 +200,4 @@ uv run qr-navidad publicar
   `Publicar sitio`). El navegador puede tardar por caché; recarga.
 - **Pages no publica**: revisa *Settings → Pages*; debe estar en
   *Source: GitHub Actions*.
+
