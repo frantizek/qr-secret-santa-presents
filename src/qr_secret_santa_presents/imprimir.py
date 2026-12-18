@@ -27,40 +27,39 @@ def _discontinua(dibujar, x0, y0, x1, y1, color="#C9C2B4", paso=16):
 
 def _celda(persona, imagen_qr, caja):
     x0, y0, x1, y1 = caja
-    hoja = Image.new("RGB", (960, 1100), "#FFFFFF")
+    ancho = max(x1 - x0, 1)
+    alto = max(y1 - y0, 1)
+    hoja = Image.new("RGB", (ancho, alto), "#FFFFFF")
     dibujar = ImageDraw.Draw(hoja)
 
     # QR
-    qr = imagen_qr.copy()
-    qr.thumbnail((820, 820), Image.LANCZOS)
-    hoja.paste(qr, ((hoja.width - qr.width) // 2, 20))
+    margen = max(18, ancho // 20)
+    lado_qr = min(ancho - 2 * margen, alto - margen * 2 - max(48, alto // 5))
+    lado_qr = max(lado_qr, 1)
+    qr = imagen_qr.resize((lado_qr, lado_qr), Image.NEAREST)
+    y_qr = margen
+    hoja.paste(qr, ((ancho - qr.width) // 2, y_qr))
 
     # Código (sin nombre)
     texto_codigo = persona["codigo"]
+    y_codigo = y_qr + qr.height + (alto - (y_qr + qr.height)) // 2
     dibujar.text(
-        (hoja.width / 2, 930),
+        (ancho / 2, y_codigo),
         texto_codigo,
-        font=fuente(92),
+        font=fuente(max(28, alto // 9)),
         fill=COLOR_QR,
         anchor="mm",
     )
-    dibujar.text(
-        (hoja.width / 2, 1035),
-        "Escanea el 24 de diciembre",
-        font=fuente(30),
-        fill="#8A8378",
-        anchor="mm",
-    )
-    return hoja.resize((x1 - x0, y1 - y0), Image.LANCZOS)
+    return hoja
 
 
-def crear_pdf(personas, imagenes, ruta, columnas=3, filas=4):
+def crear_pdf(personas, imagenes, ruta, columnas=6, filas=8):
     """`imagenes` es un dict codigo -> PIL.Image del QR."""
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
 
     margen = 100
-    separacion = 36
+    separacion = 18
     alto_encabezado = 240
     ancho_celda = (A4_300DPI[0] - 2 * margen - (columnas - 1) * separacion) // columnas
     alto_celda = (
