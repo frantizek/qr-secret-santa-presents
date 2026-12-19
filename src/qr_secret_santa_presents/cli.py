@@ -31,6 +31,7 @@ def _ejecutar(comando, check=True, entrada=None):
         text=True,
         capture_output=True,
         input=entrada,
+        errors="replace",
     )
     if check and resultado.returncode != 0:
         detalle = (resultado.stderr or resultado.stdout or "").strip()
